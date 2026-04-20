@@ -3,8 +3,8 @@
 
 #include "../include/types.h"
 
-#define TASKBAR_H_PX  36
-#define DOCK_H_PX     64
+#define TASKBAR_H_PX  28
+#define DOCK_H_PX     96
 
 void taskbar_init(void);
 void taskbar_draw(void);

@@ -23,8 +23,8 @@ align 4
     dd 0, 0, 0, 0, 0
     ; video mode request
     dd 0             ; linear (framebuffer) mode
-    dd 1024          ; preferred width
-    dd 768           ; preferred height
+    dd 1280          ; preferred width
+    dd 800           ; preferred height
     dd 32            ; preferred bits-per-pixel
 
 ; ── Kernel stack (16 KB) ──────────────────────────────────────

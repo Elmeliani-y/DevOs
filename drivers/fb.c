@@ -63,9 +63,34 @@ void fb_fill(uint32_t color)
 
 void fb_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color)
 {
-    for (int32_t row = y; row < y + h; row++)
-        for (int32_t col = x; col < x + w; col++)
-            fb_putpixel(col, row, color);
+    /* Clamp to screen/clip region */
+    int32_t x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+    int32_t cx0 = clipping ? clip_x : 0;
+    int32_t cy0 = clipping ? clip_y : 0;
+    int32_t cx1 = clipping ? clip_x + clip_w : (int32_t)fb_w;
+    int32_t cy1 = clipping ? clip_y + clip_h : (int32_t)fb_h;
+    if (x0 < cx0) x0 = cx0;
+    if (y0 < cy0) y0 = cy0;
+    if (x1 > cx1) x1 = cx1;
+    if (y1 > cy1) y1 = cy1;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    int32_t rw = x1 - x0;
+    for (int32_t row = y0; row < y1; row++) {
+        uint32_t *dst = fb_buf + (uint32_t)row * fb_pitch_px + (uint32_t)x0;
+        /* Fill row using word stores for speed */
+        for (int32_t c = 0; c < rw; c++) dst[c] = color;
+    }
+}
+
+/* fb_rect_fast: no clip checks, for calling inside already-clipped paths */
+void fb_rect_fast(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color)
+{
+    if (w <= 0 || h <= 0) return;
+    for (int32_t row = y; row < y + h; row++) {
+        uint32_t *dst = fb_buf + (uint32_t)row * fb_pitch_px + (uint32_t)x;
+        for (int32_t c = 0; c < w; c++) dst[c] = color;
+    }
 }
 
 void fb_rect_outline(int32_t x, int32_t y, int32_t w, int32_t h,

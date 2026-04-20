@@ -10,6 +10,7 @@
 #include "../libc/stdio.h"
 #include "../drivers/fb.h"
 #include "../gui/desktop.h"
+#include "../net/net.h"
 
 /* The magic number passed by a Multiboot-compliant bootloader */
 #define MULTIBOOT_BOOTLOADER_MAGIC  0x2BADB002
@@ -23,7 +24,7 @@ void kernel_main(uint32_t magic, multiboot_info_t *mbi)
     gdt_init();
     idt_init();
     isr_init();
-    
+
     /* Setup memory management */
     pmm_init(mbi);
     heap_init();
@@ -35,6 +36,9 @@ void kernel_main(uint32_t magic, multiboot_info_t *mbi)
 
     /* Enable interrupts now that vector tables and drivers are ready */
     __asm__ volatile ("sti");
+
+    /* Initialise network stack (RTL8139 + DHCP) */
+    net_init();
 
     kprintf("==========================================\n");
     kprintf("  DevOS Booting...\n");
@@ -55,9 +59,11 @@ void kernel_main(uint32_t magic, multiboot_info_t *mbi)
     fb_init(mbi);
     desktop_init();
 
-    /* Open the terminal by default on boot */
+    /* Open the terminal and browser by default on boot */
     extern void *terminal_open(int32_t x, int32_t y);
-    terminal_open(100, 100);
+    extern void *browser_open(int32_t x, int32_t y);
+    terminal_open(80, 120);
+    browser_open(320, 80);
 
     /* Run the desktop event loop infinitely */
     desktop_run();

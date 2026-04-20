@@ -4,8 +4,8 @@
 #include "../include/types.h"
 
 #define WM_MAX_WINDOWS 16
-#define WM_TITLEBAR_H  28
-#define WM_BORDER      2
+#define WM_TITLEBAR_H  32
+#define WM_BORDER      1
 
 /* Window flags */
 #define WIN_VISIBLE    (1 << 0)

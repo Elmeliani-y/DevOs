@@ -104,39 +104,47 @@ static void draw_window(window_t *win)
     int32_t tw = win->w;
     int32_t th = WM_TITLEBAR_H;
 
-    /* Shadow */
-    fb_rect(tx + 4, ty + 4, tw + WM_BORDER * 2, th + win->h + WM_BORDER * 2,
+    /* Drop shadow (offset 0,3 with alpha-blend approximation) */
+    fb_rect(tx + 6, ty + 6, tw + WM_BORDER * 2, th + win->h + WM_BORDER * 2,
             RGB(0x00, 0x00, 0x00));
 
-    /* Window border */
+    /* Window border (1px) */
     fb_rect_outline(tx - WM_BORDER, ty - WM_BORDER,
                     tw + WM_BORDER * 2, th + win->h + WM_BORDER * 2,
-                    focused ? COL_ACCENT : COL_SURFACE2, 1);
+                    focused ? RGB(0x50,0x50,0x70) : RGB(0x35,0x35,0x45), 1);
 
-    /* Title bar gradient */
-    if (focused)
-        fb_gradient_rect(tx, ty, tw, th, COL_SURFACE, COL_WIN_TITLE);
-    else
-        fb_rect(tx, ty, tw, th, COL_WIN_TITLE);
+    /* Title bar */
+    uint32_t tb_col = focused ? COL_WIN_TITLE : RGB(0x24,0x24,0x34);
+    fb_rect(tx, ty, tw, th, tb_col);
 
-    /* Title text */
-    int32_t title_x = tx + 12;
+    /* Subtle highlight line at top of titlebar */
+    fb_line(tx, ty, tx + tw, ty, focused ? RGB(0x60,0x60,0x80) : RGB(0x30,0x30,0x40));
+
+    /* Separator line below titlebar */
+    fb_line(tx, ty + th - 1, tx + tw, ty + th - 1,
+            focused ? RGB(0x45,0x45,0x60) : RGB(0x28,0x28,0x38));
+
+    /* ── macOS traffic-light buttons (LEFT side) ── */
+    int32_t btn_cy = ty + th / 2;
+    int32_t btn_r  = 6;
+    /* Close  = red  at x+16 */
+    fb_circle_fill(tx + 16, btn_cy, btn_r, focused ? COL_TL_RED    : RGB(0x60,0x60,0x60));
+    /* Minimise = yellow at x+34 */
+    fb_circle_fill(tx + 34, btn_cy, btn_r, focused ? COL_TL_YELLOW : RGB(0x60,0x60,0x60));
+    /* Maximise = green at x+52 */
+    fb_circle_fill(tx + 52, btn_cy, btn_r, focused ? COL_TL_GREEN  : RGB(0x60,0x60,0x60));
+
+    /* Title text (centred) */
+    int32_t title_w = font_str_width(win->title);
+    int32_t title_x = tx + (tw - title_w) / 2;
     int32_t title_y = ty + (th - FONT_H) / 2;
     font_putstr_transparent(title_x, title_y, win->title,
                             focused ? COL_TEXT : COL_TEXT_DIM);
 
-    /* Traffic-light buttons */
-    int32_t btn_y = ty + th / 2;
-    /* Close */
-    fb_circle_fill(tx + tw - 20, btn_y, 6, COL_HIGHLIGHT);
-    /* Minimise */
-    fb_circle_fill(tx + tw - 38, btn_y, 6, COL_YELLOW);
-
-    /* Client area background */
+    /* Client area */
     fb_set_clip(tx, ty + th, tw, win->h);
     fb_rect(tx, ty + th, tw, win->h, COL_WIN_BODY);
 
-    /* Let the app draw itself */
     if (win->on_draw)
         win->on_draw(tx, ty + th, tw, win->h, win->userdata);
 
@@ -187,38 +195,44 @@ void wm_handle_mouse(int32_t mx, int32_t my, bool left, bool right)
         wm_bring_to_front(top);
 
         int32_t th   = WM_TITLEBAR_H;
-        int32_t btn_y_top = top->y + th / 2;
+        int32_t btn_cy = top->y + th / 2;
 
-        /* Close button – red circle */
-        int32_t close_cx = top->x + top->w - 20;
-        int32_t min_cx   = top->x + top->w - 38;
+        /* macOS traffic-light: close=x+16, minimise=x+34, maximise=x+52 */
+        int32_t close_cx = top->x + 16;
+        int32_t min_cx   = top->x + 34;
+        int32_t max_cx   = top->x + 52;
 
-        int32_t dx_close = mx - close_cx, dy_close = my - (top->y + th / 2);
-        int32_t dx_min   = mx - min_cx,   dy_min   = my - btn_y_top;
+        int32_t dx_c = mx - close_cx, dy_c = my - btn_cy;
+        int32_t dx_m = mx - min_cx,   dy_m = my - btn_cy;
+        int32_t dx_x = mx - max_cx,   dy_x = my - btn_cy;
 
-        if (dx_close*dx_close + dy_close*dy_close <= 36) {
+        if (dx_c*dx_c + dy_c*dy_c <= 36) {
             wm_destroy_window(top);
-        } else if (dx_min*dx_min + dy_min*dy_min <= 36) {
+        } else if (dx_m*dx_m + dy_m*dy_m <= 36) {
             wm_minimize(top);
+        } else if (dx_x*dx_x + dy_x*dy_x <= 36) {
+            /* Maximise placeholder – bring to front only */
+            wm_bring_to_front(top);
         } else if (my >= top->y && my < top->y + th) {
             /* Start drag */
             top->flags    |= WIN_DRAGGING;
             top->drag_off_x = mx - top->x;
             top->drag_off_y = my - top->y;
         } else if (top->on_mouse) {
-            /* Pass click into client area */
             int32_t cx = mx - top->x;
             int32_t cy = my - (top->y + th);
             top->on_mouse(cx, cy, left, right, top->userdata);
         }
     } else if (left && top && top->on_mouse) {
-        /* Drag inside client area */
+        int32_t cx = mx - top->x;
+        int32_t cy = my - (top->y + WM_TITLEBAR_H);
+        top->on_mouse(cx, cy, left, right, top->userdata);
+    } else if (right && top && top->on_mouse) {
+        /* Pass right-click to client too */
         int32_t cx = mx - top->x;
         int32_t cy = my - (top->y + WM_TITLEBAR_H);
         top->on_mouse(cx, cy, left, right, top->userdata);
     }
-
-    (void)right;   /* right-click reserved for context menus */
     last_left = left;
 }
 

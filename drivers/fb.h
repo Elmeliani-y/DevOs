@@ -8,24 +8,31 @@
 #define RGB(r,g,b)   ((uint32_t)(((r)<<16)|((g)<<8)|(b)))
 #define RGBA(r,g,b,a) ((uint32_t)(((a)<<24)|((r)<<16)|((g)<<8)|(b)))
 
-/* ── DevOS colour palette ── */
-#define COL_BG          RGB(0x0d, 0x11, 0x17)   /* near-black blue */
-#define COL_SURFACE     RGB(0x16, 0x21, 0x3e)   /* dark navy */
-#define COL_SURFACE2    RGB(0x1a, 0x2a, 0x4a)
-#define COL_ACCENT      RGB(0x00, 0xb4, 0xd8)   /* cyan */
-#define COL_ACCENT2     RGB(0x90, 0xe0, 0xef)   /* light cyan */
-#define COL_HIGHLIGHT   RGB(0xe9, 0x45, 0x60)   /* pink-red */
-#define COL_TEXT        RGB(0xe0, 0xe6, 0xf0)   /* near-white */
-#define COL_TEXT_DIM    RGB(0x8a, 0x99, 0xb0)
+/* ── DevOS / macOS-inspired colour palette ── */
+#define COL_BG          RGB(0x1c, 0x1c, 0x2a)   /* macOS dark bg */
+#define COL_SURFACE     RGB(0x28, 0x28, 0x3c)   /* elevated surface */
+#define COL_SURFACE2    RGB(0x34, 0x34, 0x4e)
+#define COL_ACCENT      RGB(0x00, 0x7a, 0xff)   /* macOS blue */
+#define COL_ACCENT2     RGB(0x5a, 0xc8, 0xfa)   /* light blue */
+#define COL_HIGHLIGHT   RGB(0xff, 0x37, 0x5d)   /* macOS red */
+#define COL_TEXT        RGB(0xf2, 0xf2, 0xf7)   /* near-white */
+#define COL_TEXT_DIM    RGB(0x8e, 0x8e, 0x93)
 #define COL_WHITE       RGB(0xff, 0xff, 0xff)
 #define COL_BLACK       RGB(0x00, 0x00, 0x00)
-#define COL_WIN_TITLE   RGB(0x0f, 0x34, 0x60)
-#define COL_WIN_BODY    RGB(0x13, 0x1c, 0x2e)
-#define COL_TASKBAR     RGB(0x0a, 0x0e, 0x1a)
-#define COL_DOCK        RGB(0x12, 0x1a, 0x2e)
-#define COL_GREEN       RGB(0x39, 0xd3, 0x53)
-#define COL_YELLOW      RGB(0xff, 0xd1, 0x66)
-#define COL_RED         RGB(0xe9, 0x45, 0x60)
+/* macOS window chrome */
+#define COL_WIN_TITLE   RGB(0x2d, 0x2d, 0x3f)   /* vibrancy dark */
+#define COL_WIN_BODY    RGB(0x1e, 0x1e, 0x2e)
+#define COL_TASKBAR     RGB(0x18, 0x18, 0x28)
+#define COL_DOCK        RGB(0x2c, 0x2c, 0x3e)
+/* Traffic-light button colours (macOS) */
+#define COL_TL_RED      RGB(0xff, 0x5f, 0x57)   /* close */
+#define COL_TL_YELLOW   RGB(0xff, 0xbd, 0x2e)   /* minimise */
+#define COL_TL_GREEN    RGB(0x28, 0xc8, 0x40)   /* maximise */
+/* General purpose */
+#define COL_GREEN       RGB(0x30, 0xd1, 0x58)   /* macOS green */
+#define COL_YELLOW      RGB(0xff, 0xd6, 0x0a)
+#define COL_RED         RGB(0xff, 0x37, 0x5d)
+#define COL_ORANGE      RGB(0xff, 0x9f, 0x0a)
 
 void fb_init(multiboot_info_t *mbi);
 uint32_t fb_width(void);
@@ -41,6 +48,8 @@ void fb_circle(int32_t cx, int32_t cy, int32_t r, uint32_t color);
 void fb_circle_fill(int32_t cx, int32_t cy, int32_t r, uint32_t color);
 void fb_gradient_rect(int32_t x, int32_t y, int32_t w, int32_t h,
                       uint32_t col_top, uint32_t col_bottom);
+/* Fast solid rect – uses memset32 row-by-row, honours clip */
+void fb_rect_fast(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color);
 /* ── Clipping ── */
 void fb_set_clip(int32_t x, int32_t y, int32_t w, int32_t h);
 void fb_clear_clip(void);

@@ -31,6 +31,20 @@ static ALWAYS_INLINE void outw(uint16_t port, uint16_t val)
     __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
 }
 
+/* ── Read 4 bytes from an I/O port ── */
+static ALWAYS_INLINE uint32_t inl(uint16_t port)
+{
+    uint32_t val;
+    __asm__ volatile ("inl %1, %0" : "=a"(val) : "Nd"(port));
+    return val;
+}
+
+/* ── Write 4 bytes to an I/O port ── */
+static ALWAYS_INLINE void outl(uint16_t port, uint32_t val)
+{
+    __asm__ volatile ("outl %0, %1" : : "a"(val), "Nd"(port));
+}
+
 /* ── Small I/O delay (give slow ISA devices time to respond) ── */
 static ALWAYS_INLINE void io_wait(void)
 {
